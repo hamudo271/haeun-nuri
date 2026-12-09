@@ -123,6 +123,15 @@ function postHead(html, p, pics) {
     author: { "@type": "Organization", "@id": `${SITE}/#clinic`, name: "해운누리한의원", url: `${SITE}/` },
     publisher: { "@type": "MedicalClinic", "@id": `${SITE}/#clinic`, name: "해운누리한의원", url: `${SITE}/`, logo: `${SITE}/img/brand/logo-brown.png` },
   };
+  // The frame also carries its list page's title in the data the page script reads (self.__next_f): left there, the
+  // script puts the list title back on the browser tab once the page loads, and Google (which runs the script) sees that
+  // one. Swap it for the post's title there too, escaped for a string inside a JSON string inside a script tag.
+  const listTitle = (html.match(/<title>([^<]*)<\/title>/) || [])[1];
+  if (listTitle) {
+    const raw = `${p.title} | ${R.CATS[p.cat]} | 해운누리한의원`;
+    const inFlight = JSON.stringify(JSON.stringify(raw).slice(1, -1)).slice(1, -1).replace(/</g, "\\u003c");
+    html = html.replace(/<script>self\.__next_f\.push\([\s\S]*?<\/script>/g, (s) => s.split(listTitle).join(inFlight));
+  }
   html = html.replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`);
   html = html.replace(/(<meta (?:name|property)="(?:description|og:description|twitter:description)" content=")[^"]*"/g, `$1${desc}"`);
   html = html.replace(/(<meta (?:property|name)="(?:og:title|twitter:title)" content=")[^"]*"/g, `$1${title}"`);
