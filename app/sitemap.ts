@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { NAV, ORIGIN } from '@/lib/site';
 import { SEO } from '@/lib/seo';
 import LASTMOD from '@/lib/lastmod.json';
+import { CLINIC_PAGES, clinicTabs } from '@/lib/clinic';
 
 /**
  * /sitemap.xml — 정적 내보내기라 빌드 때 한 번 만든다. 주소는 항상 대표 주소(ORIGIN) 기준.
@@ -43,6 +44,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     entry('/', 1, 'weekly'),
     ...NAV.flatMap((g) => g.items.map((i) => entry(i.href, TIER[g.key].priority, TIER[g.key].changeFrequency))),
+    // 진료과목의 질환 탭 페이지(/sub/clinic/page02/back/): 원고가 대분류와 같은 파일이라 수정일도 대분류의 것
+    ...CLINIC_PAGES.flatMap((page) =>
+      clinicTabs(page).map((t) => {
+        const mod = (LASTMOD as Record<string, string>)[`/sub/clinic/${page}/`];
+        return { url: ORIGIN + t.href, ...(mod ? { lastModified: mod } : {}), changeFrequency: 'monthly' as const, priority: 0.8 };
+      }),
+    ),
     ...LEGAL.map(([p, pr]) => entry(p, pr, 'yearly')),
   ];
 }

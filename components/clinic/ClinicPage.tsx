@@ -1,6 +1,8 @@
 import Rich from '../Rich';
 import ClinicTabs from './ClinicTabs';
 import type { ClinicPage as Page, ClinicSection, ClinicItem } from '@/lib/clinic';
+import { SEO } from '@/lib/seo';
+import { SITE } from '@/lib/site';
 import './clinic.css';
 
 /* 소개 제목(원본: 굵은 명조) — 빌드 때 받아 같은 서버에서 내보냄 */
@@ -375,9 +377,12 @@ function Process({ s }: { s: ClinicSection }) {
 }
 
 /* ---------------------------------------------------------------- 페이지 */
-export default function ClinicPage({ page }: { page: Page }) {
+/** tab: 질환 탭의 주소 조각(예: 'back'). 주면 그 탭만 그린 탭 페이지, 없으면 대분류 페이지 */
+export default function ClinicPage({ page, tab }: { page: Page; tab?: string }) {
+  const homeTitle = SEO[page.href] ? `${SEO[page.href].title} | ${SITE.name}` : page.title;
   const [intro, ...rest] = page.sections;
   const tabbed = page.tabs.length > 1;
+  const at = Math.max(0, tab ? page.tabInfo.findIndex((t) => t.slug === tab) : 0);
   const diseases = rest.filter((s) => s.kind === 'disease');
   const others = rest.filter((s) => s.kind !== 'disease');
   const p1 = page.slug === 'sub_clinic_page01';
@@ -394,16 +399,19 @@ export default function ClinicPage({ page }: { page: Page }) {
           return <CardBlock key={s.id} s={s} band />;
         })}
       {!p1 && tabbed && (
-        <ClinicTabs labels={page.tabs}>
-          {page.tabs.map((t, k) => (
-            <div key={t} data-pane={k} role="tabpanel" aria-label={t} hidden={k !== 0}>
-              {diseases
-                .filter((s) => s.tab === t)
-                .map((s) => (
-                  <Disease key={s.id} s={s} />
-                ))}
-            </div>
-          ))}
+        <ClinicTabs tabs={page.tabInfo.map((t) => ({ label: t.label, href: t.href, title: t.full }))} home={{ href: page.href, title: homeTitle }} cur={at}>
+          {page.tabs.map((t, k) =>
+            // 탭 주소(/sub/clinic/page02/back/)에서는 그 탭의 질환만 그린다 — 페이지마다 다른 본문. 대분류 주소에서는 전부 그려 두고 첫 탭만 보인다
+            tab && k !== at ? null : (
+              <div key={t} data-pane={k} role="tabpanel" aria-label={t} hidden={k !== at}>
+                {diseases
+                  .filter((s) => s.tab === t)
+                  .map((s) => (
+                    <Disease key={s.id} s={s} />
+                  ))}
+              </div>
+            ),
+          )}
         </ClinicTabs>
       )}
       {!p1 && !tabbed && diseases.map((s) => <Disease key={s.id} s={s} />)}
