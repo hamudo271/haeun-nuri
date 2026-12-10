@@ -109,6 +109,8 @@ function postHead(html, p, pics) {
   const title = `${R.esc(p.title)} | ${R.CATS[p.cat]} | 해운누리한의원`;
   const desc = R.esc(R.excerpt(p.body, 150) || `해운누리한의원 ${R.CATS[p.cat]}`);
   const img = pics[0] ? `${SITE}/media/${pics[0].id}` : "";
+  const size = pics[0]?.width && pics[0]?.height ? { width: pics[0].width, height: pics[0].height } : null;
+  const board = `${SITE}${R.BASE[p.cat]}`;
   const who = p.cat === "column" ? R.byline(p.body) : null;
   const faq = p.cat === "column" ? R.faqOf(p.body) : [];
   const ld = {
@@ -119,9 +121,12 @@ function postHead(html, p, pics) {
     datePublished: new Date(p.created_at).toISOString(),
     dateModified: new Date(p.updated_at).toISOString(),
     inLanguage: "ko-KR",
-    image: img || `${SITE}${p.cat === "column" ? "/og/media-column.jpg" : "/og/board-news.jpg"}`,
+    image: img
+      ? { "@type": "ImageObject", url: img, ...(size || {}) }
+      : `${SITE}${p.cat === "column" ? "/og/media-column.jpg" : "/og/board-news.jpg"}`,
     url,
     mainEntityOfPage: url,
+    isPartOf: { "@type": "WebPage", "@id": `${board}#webpage`, url: board, name: R.CATS[p.cat] }, // the board it is listed on
     // 글 첫 줄의 작성자(대표원장 구가현)가 있으면 그 한의사가 글쓴이 — 의료 글은 누가 썼는지가 검색 평가에 들어간다
     author: who
       ? { "@type": "Person", "@id": `${SITE}/sub/about/page03/#${who.name}`, name: who.name, ...(who.role ? { jobTitle: `${who.role} (한의사)` } : {}), url: `${SITE}/sub/about/page03/`, worksFor: { "@id": `${SITE}/#clinic` } }
@@ -144,15 +149,58 @@ function postHead(html, p, pics) {
   html = html.replace(/<meta property="og:(?:url|type)" content="[^"]*"\/?>/g, "");
   if (img) html = html.replace(/<meta (?:property="og:image(?::[a-z]+)?"|name="twitter:image(?::[a-z]+)?") content="[^"]*"\/?>/g, "");
   let extra = `<link rel="canonical" href="${url}"/><meta property="og:url" content="${url}"/><meta property="og:type" content="article"/>`;
-  if (img) extra += `<meta property="og:image" content="${img}"/><meta name="twitter:image" content="${img}"/>`;
+  if (img) {
+    extra += `<meta property="og:image" content="${img}"/><meta name="twitter:image" content="${img}"/>`;
+    if (size) extra += `<meta property="og:image:width" content="${size.width}"/><meta property="og:image:height" content="${size.height}"/>`;
+    extra += `<meta property="og:image:alt" content="${R.esc(p.title)}"/>`;
+  }
   extra += `<meta property="article:published_time" content="${new Date(p.created_at).toISOString()}"/><meta property="article:modified_time" content="${new Date(p.updated_at).toISOString()}"/>`;
   extra += `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`;
+  // 홈 › 전문칼럼 › 글: search results show this path in place of the address (same names as the board's own breadcrumb)
+  const crumbs = { "@context": "https://schema.org", "@type": "BreadcrumbList", "@id": `${url}#breadcrumb`, itemListElement: [
+    { "@type": "ListItem", position: 1, name: "홈", item: `${SITE}/` },
+    { "@type": "ListItem", position: 2, name: R.CATS[p.cat], item: board },
+    { "@type": "ListItem", position: 3, name: p.title, item: url },
+  ] };
+  extra += `<script type="application/ld+json">${JSON.stringify(crumbs).replace(/</g, "\\u003c")}</script>`;
   if (faq.length) {
     const faqLd = { "@context": "https://schema.org", "@type": "FAQPage", "@id": `${url}#faq`, mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) };
     extra += `<script type="application/ld+json">${JSON.stringify(faqLd).replace(/</g, "\\u003c")}</script>`;
   }
   if (!p.published && !/<meta name="robots"/.test(html)) extra += '<meta name="robots" content="noindex"/>';
   return html.replace("</head>", `${extra}</head>`);
+}
+
+// The videos on a page of the 유튜브 board, as an ItemList of VideoObject (the page plays them in a window over the list).
+// uploadDate is the day the clinic put the video on the board.
+function videoLd({ items, page }, base) {
+  const url = `${SITE}${base}${page > 1 ? `?page=${page}` : ""}`;
+  const list = items.map((v) => ({ v, id: R.youtubeId(v.youtube) })).filter((x) => x.id);
+  if (!list.length) return "";
+  const ld = {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    "@id": `${url}#videos`,
+    name: "해운누리한의원 유튜브 건강 영상",
+    url,
+    numberOfItems: list.length,
+    itemListElement: list.map(({ v, id }, k) => ({
+      "@type": "ListItem",
+      position: k + 1,
+      item: {
+        "@type": "VideoObject",
+        name: v.title,
+        description: R.excerpt(v.body, 150) || v.title,
+        thumbnailUrl: [`https://i.ytimg.com/vi/${id}/maxresdefault.jpg`, `https://i.ytimg.com/vi/${id}/hqdefault.jpg`],
+        uploadDate: new Date(v.created_at).toISOString(),
+        embedUrl: `https://www.youtube.com/embed/${id}`,
+        url: `https://www.youtube.com/watch?v=${id}`,
+        inLanguage: "ko-KR",
+        publisher: { "@id": `${SITE}/#clinic` },
+      },
+    })),
+  };
+  return `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`;
 }
 
 // one page of a board's published posts (the cover is the first picture)
@@ -437,8 +485,10 @@ for (const b of BOARDS) {
       html = html
         .replace(/<link rel="canonical" href="[^"]*"\/?>/, `<link rel="canonical" href="${url}"/>`)
         .replace(/(<meta property="og:url" content=")[^"]*"/, `$1${url}"`)
-        .replace(/<title>([^<]*)<\/title>/, `<title>$1 (${data.page}페이지)</title>`);
+        .replace(/<title>([^<]*)<\/title>/, `<title>$1 (${data.page}페이지)</title>`)
+        .replace(/(<meta (?:name|property)="(?:description|og:description|twitter:description)" content=")([^"]*)"/g, (m, a, d) => `${a}${d} (${data.page}페이지)"`);
     }
+    if (b.cat === "video" && data.items.length) html = html.replace("</head>", `${videoLd(data, b.base)}</head>`);
     await sendPage(req, res, html, b.base);
   }));
   if (!b.view) continue;
