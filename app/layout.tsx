@@ -3,21 +3,14 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import QuickDock from '@/components/QuickDock';
 import Motion from '@/components/Motion';
-import { Cormorant_Garamond } from 'next/font/google';
 import { SITE, ORIGIN } from '@/lib/site';
 import { clinicGraph, ld } from '@/lib/seo';
 import './fonts.css';
 import './globals.css';
 
-/* 영문 세리프: 빌드 때 받아 같은 서버에서 내보낸다(외부 CSS 요청·차단 없음) */
-const serif = Cormorant_Garamond({
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
-  style: ['normal', 'italic'],
-  display: 'swap',
-  preload: false, // 장식용 영문 글꼴이라 본문 CSS 보다 먼저 받지 않는다(첫 화면 속도)
-  variable: '--font-serif',
-});
+/* 영문 세리프(Cormorant Garamond): 글꼴 파일을 저장소에 넣어 두고 직접 내보낸다(app/globals.css, public/fonts/cormorant).
+   next/font/google 은 빌드할 때마다 구글 서버에서 글꼴을 받는데, 그 접속이 한 번 실패하면 빌드 전체가 실패했다
+   (Railway 배포 실패 2026-11-26, 2026-12-10: "next/font/google queries have exactly one entry") */
 
 /* 한글 세리프(메인 첫 화면 제목·의료진 문구): 쓰는 글자만 담은 32KB 글꼴을 직접 내보낸다(app/globals.css 'HN KSerif',
    scripts/fonts/kserif-subset.py). Google 의 Noto Serif KR 은 조각 12개(약 470KB)를 받아 모바일 첫 화면을 늦췄다 */
@@ -64,7 +57,7 @@ const JSON_LD = clinicGraph();
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="ko" className={serif.variable}>
+    <html lang="ko">
       <head>
         {/* RSS 자동 발견: 네이버·구글·피드 리더가 /rss.xml 을 찾는다. 페이지마다 alternates.canonical 을 쓰므로 metadata 대신 여기에 둔다 */}
         <link rel="alternate" type="application/rss+xml" title="해운누리한의원 소식·전문칼럼" href={`${ORIGIN}/rss.xml`} />
