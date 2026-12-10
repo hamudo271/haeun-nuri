@@ -131,7 +131,10 @@ export default function SubOutro({ href }: { href: string }) {
               ]
           ).map(({ it, dir, ko }) => (
             <a key={dir} className={`pn-card pn-${dir.toLowerCase()}`} href={it.href} data-tilt>
-              <span className="pn-img" style={{ backgroundImage: `url(${webpOf(cardPhoto(it.href, group.hero))})` }} />
+              {/* 페이지 맨 아래라 화면에 가까워질 때 받는다(배경 그림이면 첫 화면 사진과 동시에 받아 첫 화면이 늦어진다) */}
+              <span className="pn-img">
+                <img src={webpOf(cardPhoto(it.href, group.hero))} alt="" loading="lazy" decoding="async" />
+              </span>
               <span className="pn-txt">
                 <span className="en">{dir}</span>
                 <small>

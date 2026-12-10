@@ -15,6 +15,13 @@ import './admission.css';
 const IMG = '/img/sub/hospital-page02';
 const data = raw as unknown as Page;
 type Sec = Section;
+/** 입원치료 특별함 사진 설명(검색엔진·화면낭독기) — 순서는 content 의 special 항목과 같다 */
+const ROOM_ALT = [
+  '교통사고 자동차보험·실비보험 입원 안내 그림',
+  '해운누리한의원 입원 시 구비된 세면도구와 개인 물품',
+  '해운누리한의원 한의사의 1:1 맞춤 진료',
+  '해운누리한의원 1인실 입원실',
+];
 const sec = (id: string) => data.sections.find((s) => s.id === id) as Sec;
 
 const plain = (t?: string) => (t ?? '').replace(/\*\*/g, '').replace(/\n/g, ' ');
@@ -140,7 +147,7 @@ function Special() {
           {(s.items ?? []).map((it: Item, i) => (
             <li key={i} data-rv="up" style={{ ['--d' as string]: `${(i % 2) * 90}ms` }}>
               <figure className="s-adm-room-ph">
-                <Img src={`${IMG}/room-${i + 1}.jpg`} wh={[547, 295]} alt="" />
+                <Img src={`${IMG}/room-${i + 1}.jpg`} wh={[547, 295]} alt={ROOM_ALT[i] ?? it.title ?? ''} />
               </figure>
               <div className="s-adm-room-box">
                 <h3>{it.title}</h3>

@@ -149,7 +149,7 @@ export default function WardPage() {
       <section className="s-wd-cta" id={cta.id} aria-labelledby="s-wd-cta-t">
         <div className="s-wd-in">
           <figure className="s-wd-cta-ph">
-            <Pic pc={`${IMG}/banner.jpg`} mo={`${IMG}/banner-m.jpg`} wh={[1300, 455]} alt="" />
+            <Pic pc={`${IMG}/banner.jpg`} mo={`${IMG}/banner-m.jpg`} wh={[1300, 455]} alt="해운누리한의원 1인실 입원실" />
           </figure>
           <div className="s-wd-cta-tx" data-rv="up">
             {cta.eyebrow && (
