@@ -14,6 +14,12 @@ const absolute = (site, html) => html.replace(/(<img src=")\//g, `$1${site}/`);
  * - each post carries its pictures (image sitemap: 네이버·구글 이미지 검색)
  * - 유튜브 posts have no page of their own (they open on YouTube), so only their list page is listed
  */
+// When the post page itself last changed for every post at once (the title search engines read, the summary). A post
+// older than this shows this date, so search engines fetch it again instead of keeping what they saw before it.
+// Move it forward only when the page shown for every post changes in a way search engines should see.
+const POST_PAGE_CHANGED = Date.parse("2026-12-10T08:40:00Z");
+const postMod = (p) => Math.max(new Date(p.updated_at).getTime(), POST_PAGE_CHANGED);
+
 export function sitemapXml(site, built, posts, pics) {
   const counts = {};
   for (const p of posts) counts[p.cat] = (counts[p.cat] || 0) + 1;
@@ -39,7 +45,7 @@ export function sitemapXml(site, built, posts, pics) {
   const urls = posts.filter((p) => p.cat !== "video").map((p) => {
     const imgs = (pics.get(p.id) || []).slice(0, 10)
       .map((m) => `<image:image><image:loc>${site}/media/${m.id}</image:loc></image:image>`).join("");
-    return `<url><loc>${site}${R.postUrl(p)}</loc><lastmod>${iso(p.updated_at)}</lastmod>${imgs}</url>\n`;
+    return `<url><loc>${site}${R.postUrl(p)}</loc><lastmod>${iso(postMod(p))}</lastmod>${imgs}</url>\n`;
   });
   return xml.replace("</urlset>", `${urls.join("")}</urlset>`);
 }
