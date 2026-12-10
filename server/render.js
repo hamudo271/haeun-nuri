@@ -19,6 +19,10 @@ export function youtubeId(url) {
   return m ? m[1] : null;
 }
 const ytThumb = (id, size = "hqdefault") => `https://i.ytimg.com/vi/${esc(id)}/${size}.jpg`;
+// 영상 카드는 유튜브 주소로 가는 진짜 링크(소스·검색엔진에 주소가 보인다). 누르면 화면 위 영상 창(MediaClient)으로
+// 재생하고, 스크립트가 없거나 Ctrl·⌘로 누르면 유튜브에서 열린다
+const ytLink = (id, title, cls, more = "") =>
+  `<a class="${cls}"${id ? ` href="https://www.youtube.com/watch?v=${esc(id)}" target="_blank" rel="noopener"` : ""} data-yt="${esc(id)}" data-title="${esc(title)}"${more}>`;
 
 // **굵게**, [글자](주소) inside a line
 function inline(text) {
@@ -149,19 +153,19 @@ export function videoList({ items, total, page, pages }) {
     const id = youtubeId(f.youtube);
     rest = items.slice(1);
     feat = `<article class="md-feat" data-rv="up">
-      <button type="button" class="md-feat-media" data-yt="${esc(id)}" data-title="${esc(f.title)}" aria-label="${esc(f.title)} 영상 재생">
+      ${ytLink(id, f.title, "md-feat-media", ` aria-label="${esc(f.title)} 영상 재생"`)}
         <img src="${ytThumb(id, "maxresdefault")}" onerror="this.onerror=null;this.src='${ytThumb(id)}'" alt="" loading="eager">
-        <span class="md-play" aria-hidden="true"></span></button>
+        <span class="md-play" aria-hidden="true"></span></a>
       <div class="md-feat-txt"><p class="md-tag">New</p>
         <h3>${esc(f.title)}</h3>${f.body ? `<p class="md-sum">${esc(excerpt(f.body, 140))}</p>` : ""}<span class="md-date">${dot(f.created_at)}</span>
-        <button type="button" class="md-watch" data-yt="${esc(id)}" data-title="${esc(f.title)}" data-magnet><i aria-hidden="true"></i><span>영상 보기</span></button></div>
+        ${ytLink(id, f.title, "md-watch", " data-magnet")}<i aria-hidden="true"></i><span>영상 보기</span></a></div>
     </article>`;
   }
   const grid = rest.map((p, k) => {
     const id = youtubeId(p.youtube);
-    return `<li data-rv="up" style="--d:${(k % 3) * 90}ms"><button type="button" class="md-card" data-yt="${esc(id)}" data-title="${esc(p.title)}">
+    return `<li data-rv="up" style="--d:${(k % 3) * 90}ms">${ytLink(id, p.title, "md-card")}
         <span class="md-thumb"><img src="${ytThumb(id)}" alt="" loading="lazy"><span class="md-play" aria-hidden="true"></span></span>
-        <strong>${esc(p.title)}</strong><span class="md-date">${dot(p.created_at)}</span></button></li>`;
+        <strong>${esc(p.title)}</strong><span class="md-date">${dot(p.created_at)}</span></a></li>`;
   }).join("");
   return `<section class="md">${head}${feat}${grid ? `<ul class="md-grid md-grid--yt">${grid}</ul>` : ""}${pager(BASE.video, page, pages)}</section>`;
 }

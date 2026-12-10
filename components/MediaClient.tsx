@@ -40,6 +40,8 @@ export default function MediaClient() {
       const t = e.target as HTMLElement;
       const yt = t.closest<HTMLElement>('[data-yt]');
       if (yt) {
+        // 영상 카드는 유튜브 주소 링크: Ctrl·⌘·Shift 로 누르면 브라우저대로(새 탭에서 유튜브)
+        if (yt instanceof HTMLAnchorElement && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return;
         e.preventDefault();
         last = yt;
         open(yt.dataset.yt || '', yt.dataset.title || '');
