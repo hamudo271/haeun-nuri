@@ -165,7 +165,7 @@ export function videoList({ items, total, page, pages }) {
     const id = youtubeId(p.youtube);
     return `<li data-rv="up" style="--d:${(k % 3) * 90}ms">${ytLink(id, p.title, "md-card")}
         <span class="md-thumb"><img src="${ytThumb(id)}" alt="" loading="lazy"><span class="md-play" aria-hidden="true"></span></span>
-        <strong>${esc(p.title)}</strong><span class="md-date">${dot(p.created_at)}</span></a></li>`;
+        <strong>${esc(p.title)}</strong>${p.body ? `<p class="md-card-sum">${esc(excerpt(p.body, 140))}</p>` : ""}<span class="md-date">${dot(p.created_at)}</span></a></li>`;
   }).join("");
   return `<section class="md">${head}${feat}${grid ? `<ul class="md-grid md-grid--yt">${grid}</ul>` : ""}${pager(BASE.video, page, pages)}</section>`;
 }

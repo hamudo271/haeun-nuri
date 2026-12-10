@@ -4621,7 +4621,9 @@ a.md-watch {
   display: block;
   padding-top: 20px;
 }
-.md-ctxt p {
+/* 영상 카드의 본문 요약도 칼럼 카드와 같은 모양(2줄) */
+.md-ctxt p,
+.md-card .md-card-sum {
   margin-top: 10px;
   font-size: 15.5px;
   line-height: 1.75;
