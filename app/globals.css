@@ -4836,6 +4836,8 @@ em {
   line-height: 1.95;
   color: var(--text);
   word-break: keep-all;
+  /* 참고 자료의 긴 주소처럼 끊을 곳이 없는 글자는 칸 끝에서 끊는다(모바일에서 화면이 옆으로 넓어지던 것) */
+  overflow-wrap: anywhere;
 }
 .md-prose > * + * {
   margin-top: 1.1em;
