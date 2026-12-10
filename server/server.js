@@ -109,6 +109,8 @@ function postHead(html, p, pics) {
   const title = `${R.esc(p.title)} | ${R.CATS[p.cat]} | 해운누리한의원`;
   const desc = R.esc(R.excerpt(p.body, 150) || `해운누리한의원 ${R.CATS[p.cat]}`);
   const img = pics[0] ? `${SITE}/media/${pics[0].id}` : "";
+  const who = p.cat === "column" ? R.byline(p.body) : null;
+  const faq = p.cat === "column" ? R.faqOf(p.body) : [];
   const ld = {
     "@context": "https://schema.org",
     "@type": p.cat === "column" ? "BlogPosting" : "Article",
@@ -120,7 +122,10 @@ function postHead(html, p, pics) {
     image: img || `${SITE}${p.cat === "column" ? "/og/media-column.jpg" : "/og/board-news.jpg"}`,
     url,
     mainEntityOfPage: url,
-    author: { "@type": "Organization", "@id": `${SITE}/#clinic`, name: "해운누리한의원", url: `${SITE}/` },
+    // 글 첫 줄의 작성자(대표원장 구가현)가 있으면 그 한의사가 글쓴이 — 의료 글은 누가 썼는지가 검색 평가에 들어간다
+    author: who
+      ? { "@type": "Person", "@id": `${SITE}/sub/about/page03/#${who.name}`, name: who.name, ...(who.role ? { jobTitle: `${who.role} (한의사)` } : {}), url: `${SITE}/sub/about/page03/`, worksFor: { "@id": `${SITE}/#clinic` } }
+      : { "@type": "Organization", "@id": `${SITE}/#clinic`, name: "해운누리한의원", url: `${SITE}/` },
     publisher: { "@type": "MedicalClinic", "@id": `${SITE}/#clinic`, name: "해운누리한의원", url: `${SITE}/`, logo: `${SITE}/img/brand/logo-brown.png` },
   };
   // The frame also carries its list page's title in the data the page script reads (self.__next_f): left there, the
@@ -142,6 +147,10 @@ function postHead(html, p, pics) {
   if (img) extra += `<meta property="og:image" content="${img}"/><meta name="twitter:image" content="${img}"/>`;
   extra += `<meta property="article:published_time" content="${new Date(p.created_at).toISOString()}"/><meta property="article:modified_time" content="${new Date(p.updated_at).toISOString()}"/>`;
   extra += `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`;
+  if (faq.length) {
+    const faqLd = { "@context": "https://schema.org", "@type": "FAQPage", "@id": `${url}#faq`, mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) };
+    extra += `<script type="application/ld+json">${JSON.stringify(faqLd).replace(/</g, "\\u003c")}</script>`;
+  }
   if (!p.published && !/<meta name="robots"/.test(html)) extra += '<meta name="robots" content="noindex"/>';
   return html.replace("</head>", `${extra}</head>`);
 }
@@ -444,9 +453,12 @@ for (const b of BOARDS) {
     if (!p || (!p.published && !staff)) return next();
     const pics = (await mediaOf([id])).get(id);
     const around = await db.query(
-      `(select id, title, 'prev' as side from posts where published and cat = $3 and (created_at, id) > ($1, $2) order by created_at asc, id asc limit 1)
-       union all (select id, title, 'next' from posts where published and cat = $3 and (created_at, id) < ($1, $2) order by created_at desc, id desc limit 1)`,
-      [p.created_at, p.id, b.cat],
+      // 이전 글 = 이 글보다 나중에 쓴 글, 다음 글 = 먼저 쓴 글(목록의 위·아래). 비교는 데이터베이스 안의 시각끼리 한다:
+      // 자바스크립트로 건너온 시각은 1/1000초에서 잘려서, 그 값으로 비교하면 글 자신이 '나중에 쓴 글'로 잡힌다
+      `with me as (select created_at, id from posts where id = $1)
+       (select p.id, p.title, 'prev' as side from posts p, me where p.published and p.cat = $2 and p.id <> me.id and (p.created_at, p.id) > (me.created_at, me.id) order by p.created_at asc, p.id asc limit 1)
+       union all (select p.id, p.title, 'next' from posts p, me where p.published and p.cat = $2 and p.id <> me.id and (p.created_at, p.id) < (me.created_at, me.id) order by p.created_at desc, p.id desc limit 1)`,
+      [p.id, b.cat],
     );
     const nav = { prev: around.rows.find((r) => r.side === "prev"), next: around.rows.find((r) => r.side === "next") };
     await sendPage(req, res, postHead(fill(frame, b.view(p, pics, nav)), p, pics), `${b.base}:id/`, staff);

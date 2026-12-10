@@ -33,7 +33,7 @@ export function figure(m, alt) {
   return `<figure><img src="/media/${m.id}" alt="${esc(alt)}" width="${m.width}" height="${m.height}" loading="lazy" decoding="async"></figure>`;
 }
 
-// The body: blank lines part paragraphs, "## " a subhead, "- " a list, "[사진 2]" on its own line the second picture
+// The body: blank lines part paragraphs, "## " a subhead (an h2 right under the post's h1, drawn as the h3 it used to be), "- " a list, "[사진 2]" on its own line the second picture
 export function bodyHtml(body, pics, used, title) {
   const out = [];
   let para = [];
@@ -50,7 +50,7 @@ export function bodyHtml(body, pics, used, title) {
       if (m) { used.add(m.id); out.push(figure(m, `${title} 사진 ${pic[1]}`)); }
       continue;
     }
-    if (/^##\s+/.test(line)) { flushP(); flushL(); out.push(`<h3>${inline(line.replace(/^##\s+/, ""))}</h3>`); continue; }
+    if (/^##\s+/.test(line)) { flushP(); flushL(); out.push(`<h2 class="md-h">${inline(line.replace(/^##\s+/, ""))}</h2>`); continue; }
     if (/^[-•·]\s+/.test(line)) { flushP(); list.push(line.replace(/^[-•·]\s+/, "")); continue; }
     flushL();
     para.push(line);
@@ -59,8 +59,42 @@ export function bodyHtml(body, pics, used, title) {
   return out.join("\n");
 }
 
+// A column opens with its byline, "작성자: 해운누리한의원 대표원장 구가현 / 작성일: 2026년 12월 10일". It stays in the article,
+// but a summary (search description, list card, RSS) that begins with it says the same thing for every post, so
+// summaries start after it. The name in it is the article's author for search engines (BlogPosting.author).
+const BYLINE = /^\s*작성자\s*[:：]\s*([^\n/]+?)\s*(?:\/[^\n]*)?(?:\n|$)/;
+export function byline(body) {
+  const m = String(body || "").replace(/\r\n?/g, "\n").match(BYLINE);
+  if (!m) return null;
+  const words = m[1].replace(/\*\*/g, "").replace(/해운누리한의원/g, "").trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return null;
+  return { name: words[words.length - 1], role: words.slice(0, -1).join(" ") };
+}
+
+// "자주 묻는 질문" in a column: a bold "Q. …" line, then its "A. …" paragraph. The same text the reader sees, as question and
+// answer pairs (FAQPage). Anything written another way is simply not picked up.
+export function faqOf(body) {
+  const lines = String(body || "").replace(/\r\n?/g, "\n").split("\n").map((l) => l.trim());
+  const start = lines.findIndex((l) => /^##\s+자주\s*묻는\s*질문/.test(l));
+  if (start < 0) return [];
+  const out = [];
+  let q = null;
+  let a = [];
+  const push = () => { if (q && a.length) out.push({ q, a: plain(a.join(" ")).replace(/^A\.\s*/, "") }); q = null; a = []; };
+  for (const l of lines.slice(start + 1)) {
+    if (/^##\s+/.test(l)) break;
+    const m = l.match(/^(?:\*\*)?Q\.\s*(.+?)(?:\*\*)?$/);
+    if (m) { push(); q = m[1].replace(/\*\*/g, "").trim(); continue; }
+    if (q && l) a.push(l);
+  }
+  push();
+  return out;
+}
+
 export function plain(body) {
   return String(body || "")
+    .replace(/\r\n?/g, "\n")
+    .replace(BYLINE, "")
     .replace(/\[사진\s*\d+\]/g, " ")
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
     .replace(/\*\*/g, "")
@@ -162,7 +196,7 @@ export function columnView(p, pics, nav) {
       <h1>${esc(p.title)}</h1>
       <p class="md-meta"><span>${dot(p.created_at)}</span>${tools(p.id)}</p>
     </header>
-    ${cover ? `<figure class="md-art-cover" data-rv="up"><img src="/media/${cover.id}" alt="" width="${cover.width}" height="${cover.height}"></figure>` : ""}
+    ${cover ? `<figure class="md-art-cover" data-rv="up"><img src="/media/${cover.id}" alt="${esc(p.title)}" width="${cover.width}" height="${cover.height}"></figure>` : ""}
     <div class="md-prose">${body}${more}</div>
     <footer class="md-art-foot">
       <div class="md-share"><button type="button" class="md-copy" data-copy>링크 복사</button><a class="md-list" href="${BASE.column}">목록으로</a></div>

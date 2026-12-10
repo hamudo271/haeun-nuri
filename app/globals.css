@@ -4847,10 +4847,14 @@ em {
   color: var(--ink);
   letter-spacing: -0.04em;
 }
-.md-prose h3 {
+/* .md-h: 글의 소제목(## …). 제목(h1) 바로 아래 단계라 h2 로 내보내되 모양은 예전 h3 그대로 */
+.md-prose h3,
+.md-prose h2.md-h {
   margin-top: 1.7em;
   font-size: 21px;
+  line-height: inherit;
   color: var(--brown);
+  letter-spacing: inherit;
 }
 .md-prose h4 {
   font-size: 18px;
