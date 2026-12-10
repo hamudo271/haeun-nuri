@@ -145,7 +145,7 @@ function Treat({ s }: { s: ClinicSection }) {
 }
 
 /* ---------------------------------------------------------------- 질환 블록 */
-function Disease({ s }: { s: ClinicSection }) {
+function Disease({ s, href }: { s: ClinicSection; href?: string }) {
   return (
     <article className="cx-dz" id={s.id} aria-labelledby={`${s.id}-t`}>
       <div className="cx-in">
@@ -156,7 +156,14 @@ function Disease({ s }: { s: ClinicSection }) {
             </p>
           )}
           <h2 className="cx-t" id={`${s.id}-t`}>
-            <Rich text={s.title ?? ''} />
+            {/* 질환 이름은 그 질환 페이지로 가는 링크(모양은 그대로) — 검색엔진이 질환 페이지를 따라간다 */}
+            {href ? (
+              <a className="cx-t-a" href={href}>
+                <Rich text={s.title ?? ''} />
+              </a>
+            ) : (
+              <Rich text={s.title ?? ''} />
+            )}
           </h2>
         </header>
         <div className={`cx-stage${s.checklist?.length ? '' : ' no-check'}`}>
@@ -377,8 +384,13 @@ function Process({ s }: { s: ClinicSection }) {
 }
 
 /* ---------------------------------------------------------------- 페이지 */
-/** tab: 질환 탭의 주소 조각(예: 'back'). 주면 그 탭만 그린 탭 페이지, 없으면 대분류 페이지 */
-export default function ClinicPage({ page, tab }: { page: Page; tab?: string }) {
+/**
+ * tab: 질환 탭의 주소 조각(예: 'back'). 주면 그 탭만 그린 탭 페이지, 없으면 대분류 페이지.
+ * only: 질환 id(예: 'spinal-stenosis'). 주면 그 탭에서 그 질환 하나만 그린 질환 페이지.
+ */
+export default function ClinicPage({ page, tab, only }: { page: Page; tab?: string; only?: string }) {
+  const spots = page.tabInfo.flatMap((t, k) => t.diseases.map((d) => ({ id: d.id, href: d.href, title: d.full, k })));
+  const hrefOf = (id: string) => (only ? undefined : spots.find((x) => x.id === id)?.href);
   const homeTitle = SEO[page.href] ? `${SEO[page.href].title} | ${SITE.name}` : page.title;
   const [intro, ...rest] = page.sections;
   const tabbed = page.tabs.length > 1;
@@ -399,15 +411,16 @@ export default function ClinicPage({ page, tab }: { page: Page; tab?: string }) 
           return <CardBlock key={s.id} s={s} band />;
         })}
       {!p1 && tabbed && (
-        <ClinicTabs tabs={page.tabInfo.map((t) => ({ label: t.label, href: t.href, title: t.full }))} home={{ href: page.href, title: homeTitle }} cur={at}>
+        <ClinicTabs tabs={page.tabInfo.map((t) => ({ label: t.label, href: t.href, title: t.full }))} home={{ href: page.href, title: homeTitle }} spots={spots} cur={at}>
           {page.tabs.map((t, k) =>
             // 탭 주소(/sub/clinic/page02/back/)에서는 그 탭의 질환만 그린다 — 페이지마다 다른 본문. 대분류 주소에서는 전부 그려 두고 첫 탭만 보인다
             tab && k !== at ? null : (
-              <div key={t} data-pane={k} role="tabpanel" aria-label={t} hidden={k !== at}>
+              // data-part: 질환 페이지는 탭의 질환 중 하나만 그린 조각 — 탭을 누르면 탭 페이지에서 전부를 가져온다
+              <div key={t} data-pane={k} data-part={only ? '' : undefined} role="tabpanel" aria-label={t} hidden={k !== at}>
                 {diseases
-                  .filter((s) => s.tab === t)
+                  .filter((s) => s.tab === t && (!only || s.id === only))
                   .map((s) => (
-                    <Disease key={s.id} s={s} />
+                    <Disease key={s.id} s={s} href={hrefOf(s.id)} />
                   ))}
               </div>
             ),

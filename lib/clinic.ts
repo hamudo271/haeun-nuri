@@ -30,7 +30,9 @@ export type ClinicSection = Omit<Section, 'items' | 'photo'> & {
   side?: string[];
 };
 /** 질환 탭 하나 = 제 주소·제목을 가진 페이지 하나(/sub/clinic/page02/back/). 검색은 '해운대 허리디스크 한의원'처럼 질환 이름으로 들어온다 */
-export type ClinicTab = { label: string; slug: string; href: string; names: string[]; title: string; full: string; description: string };
+export type ClinicTab = { label: string; slug: string; href: string; names: string[]; title: string; full: string; description: string; diseases: ClinicDisease[] };
+/** 여러 질환을 묶은 탭 안의 질환 하나 = 제 페이지 하나(/sub/clinic/page02/spinal-stenosis/ = 척추관협착증) */
+export type ClinicDisease = { id: string; name: string; tab: string; href: string; title: string; full: string; description: string };
 export type ClinicPage = { slug: string; href: string; title: string; sections: ClinicSection[]; tabs: string[]; tabInfo: ClinicTab[] };
 
 export const CLINIC_PAGES = ['page01', 'page02', 'page03', 'page04', 'page05', 'page06', 'page07'];
@@ -54,25 +56,38 @@ const TAB_SLUG: Record<string, string> = {
 };
 const clip = (t: string, n = 150) => (t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t);
 
-/** 탭마다 주소·검색 제목·설명. 제목과 설명은 원고(질환 이름·한 줄 설명·증상 목록)에 있는 글로만 만든다 */
+type Dz = Section & { callout?: { text?: string } };
+// 검색어 꼴 그대로: '해운대 허리디스크 한의원'. 이름이 '…치료'·'…다이어트'로 끝나면 '한의원'을 바로 붙이기 어색해 뒤로 돌린다
+const seoTitle = (head: string, group: string) => (/(치료|다이어트)$/.test(head) ? `${head} | 해운대 ${group} 한의원` : `해운대 ${head} 한의원 | ${group} 치료`);
+const nameOf = (x: Section) => (x.title ?? '').replace(/\n/g, ' ').trim();
+const describe = (names: string[], d: Dz, tail = '증상과 치료 방법을 확인하세요.') =>
+  clip(
+    [`${SITE.name} ${names.join(', ')} 안내.`, d.eyebrow ? `${d.eyebrow} ${nameOf(d)}.` : '', d.checklist?.length ? `이런 증상이 있다면: ${d.checklist.slice(0, 3).join(', ')}.` : '', tail]
+      .filter(Boolean)
+      .join(' '),
+  );
+
+/**
+ * 탭마다, 그리고 여러 질환을 묶은 탭이면 질환마다 주소·검색 제목·설명.
+ * 제목과 설명은 원고(질환 이름·한 줄 설명·증상 목록)에 있는 글로만 만든다.
+ */
 export function clinicTabs(page: string): ClinicTab[] {
   const data = loadPage(`sub_clinic_${page}`);
   const out: ClinicTab[] = [];
   for (const s of data.sections) {
     if (!s.tab || out.some((t) => t.label === s.tab)) continue;
-    const mine = data.sections.filter((x) => x.tab === s.tab);
-    const names = mine.map((x) => (x.title ?? '').replace(/\n/g, ' ').trim()).filter(Boolean);
+    const mine = data.sections.filter((x) => x.tab === s.tab) as Dz[];
+    const names = mine.map(nameOf).filter(Boolean);
     const slug = TAB_SLUG[s.tab] ?? s.id;
-    const head = names.slice(0, 3).join('·').replace(/\//g, '·');
-    const title = `${/(치료|다이어트)$/.test(head) ? head : `${head} 치료`} | 해운대 ${data.title} 한의원`;
-    const first = mine[0] as Section & { eyebrow?: string; checklist?: string[] };
-    const signs = (first.checklist ?? []).slice(0, 3).join(', ');
-    const description = clip(
-      [`${SITE.name} ${names.join(', ')} 안내.`, first.eyebrow ? `${first.eyebrow} ${names[0]}.` : '', signs ? `이런 증상이 있다면: ${signs}.` : '', '증상과 치료 방법을 확인하세요.']
-        .filter(Boolean)
-        .join(' '),
-    );
-    out.push({ label: s.tab, slug, href: `/sub/clinic/${page}/${slug}/`, names, title, full: `${title} | ${SITE.name}`, description });
+    const title = seoTitle(names.slice(0, 3).join('·').replace(/\//g, '·'), data.title);
+    const diseases =
+      mine.length > 1
+        ? mine.map((d) => {
+            const t = seoTitle(nameOf(d).replace(/\//g, '·'), data.title);
+            return { id: d.id, name: nameOf(d), tab: slug, href: `/sub/clinic/${page}/${d.id}/`, title: t, full: `${t} | ${SITE.name}`, description: describe([nameOf(d)], d, d.callout?.text ?? '') };
+          })
+        : [];
+    out.push({ label: s.tab, slug, href: `/sub/clinic/${page}/${slug}/`, names, title, full: `${title} | ${SITE.name}`, description: describe(names, mine[0]), diseases });
   }
   return out.length > 1 ? out : [];
 }

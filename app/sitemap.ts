@@ -44,11 +44,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     entry('/', 1, 'weekly'),
     ...NAV.flatMap((g) => g.items.map((i) => entry(i.href, TIER[g.key].priority, TIER[g.key].changeFrequency))),
-    // 진료과목의 질환 탭 페이지(/sub/clinic/page02/back/): 원고가 대분류와 같은 파일이라 수정일도 대분류의 것
+    // 진료과목의 질환 탭·질환 페이지(/sub/clinic/page02/back/, /sub/clinic/page02/spinal-stenosis/): 원고가 대분류와 같은 파일이라 수정일도 대분류의 것
     ...CLINIC_PAGES.flatMap((page) =>
-      clinicTabs(page).map((t) => {
+      clinicTabs(page).flatMap((t) => {
         const mod = (LASTMOD as Record<string, string>)[`/sub/clinic/${page}/`];
-        return { url: ORIGIN + t.href, ...(mod ? { lastModified: mod } : {}), changeFrequency: 'monthly' as const, priority: 0.8 };
+        return [t.href, ...t.diseases.map((d) => d.href)].map((href) => ({ url: ORIGIN + href, ...(mod ? { lastModified: mod } : {}), changeFrequency: 'monthly' as const, priority: 0.8 }));
       }),
     ),
     ...LEGAL.map(([p, pr]) => entry(p, pr, 'yearly')),
