@@ -61,6 +61,14 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <head>
         {/* RSS 자동 발견: 네이버·구글·피드 리더가 /rss.xml 을 찾는다. 페이지마다 alternates.canonical 을 쓰므로 metadata 대신 여기에 둔다 */}
         <link rel="alternate" type="application/rss+xml" title="해운누리한의원 소식·전문칼럼" href={`${ORIGIN}/rss.xml`} />
+        {/* 병원 공식 계정(유튜브·인스타그램·스레드·워드프레스 블로그): 화면에는 안 보이고 소스(Ctrl+U)·검색엔진에 링크로 남는다.
+            rel="me" = 이 계정이 이 사이트와 같은 주인. 네이버 플레이스는 계정이 아니라 지도 페이지라 구조화 데이터 sameAs 에만 둔다 */}
+        {SITE.profiles
+          .filter((u) => !u.includes('map.naver.com'))
+          .sort((x, y) => Number(!x.includes('youtube.com')) - Number(!y.includes('youtube.com')))
+          .map((u) => (
+            <link key={u} rel="me" href={u} />
+          ))}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ld(JSON_LD) }} />
       </head>
       <body id="top">
