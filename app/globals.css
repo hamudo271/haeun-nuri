@@ -3187,11 +3187,10 @@ em {
   .hd-book .en {
     display: none;
   }
-  /* 예약 버튼이 "예약" 하나로 줄면 탭은 그 가운데에 맞춘다 */
+  /* 예약 버튼이 "예약" 하나로 줄면 탭이 버튼보다 넓어진다. 가운데에 맞추면 왼쪽이 공지사항 드롭다운 밑으로
+   * 들어가므로, 버튼 왼쪽 끝에 맞춰 오른쪽(Menu 아래)으로 펼친다. */
   .hd-sns {
-    left: 50%;
     right: auto;
-    transform: translateX(-50%);
   }
   .hd-book {
     border-color: transparent;
