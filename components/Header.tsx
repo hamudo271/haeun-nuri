@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { NAV, SITE } from '@/lib/site';
 import Pic from './Pic';
+import Sns from './Sns';
 
 /**
  * 상단 헤더
@@ -103,10 +104,14 @@ export default function Header() {
             <nav aria-label="주 메뉴 2">
               <Gnb groups={RIGHT} />
             </nav>
-            <a className="hd-book" href={SITE.booking} target="_blank" rel="noopener noreferrer">
-              <span className="en">Reservation</span>
-              <span className="ko">예약</span>
-            </a>
+            {/* 예약 버튼 바로 아래에 버튼과 같은 폭으로 SNS 탭이 붙는다 */}
+            <div className="hd-cta">
+              <a className="hd-book" href={SITE.booking} target="_blank" rel="noopener noreferrer">
+                <span className="en">Reservation</span>
+                <span className="ko">예약</span>
+              </a>
+              <Sns className="hd-sns" />
+            </div>
             <button className="hd-burger" type="button" aria-label={open ? '메뉴 닫기' : '전체 메뉴 열기'} aria-expanded={open} onClick={() => setOpen(!open)}>
               <span className="en">Menu</span>
               <span className="lines">
@@ -150,6 +155,7 @@ export default function Header() {
             <a className="btn btn-gold" href={SITE.booking} target="_blank" rel="noopener noreferrer">
               네이버 예약하기
             </a>
+            <Sns className="sns-row" />
           </div>
         </div>
       </header>
@@ -202,6 +208,7 @@ export default function Header() {
             <a className="btn btn-gold" href={SITE.booking} target="_blank" rel="noopener noreferrer">
               네이버 예약하기
             </a>
+            <Sns className="sns-row" />
           </div>
         </div>
       </div>
