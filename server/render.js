@@ -11,6 +11,8 @@ export const postUrl = (p) => (p.cat === "video" ? BASE.video : `${BASE[p.cat] |
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 export const ymd = (d) => new Date(new Date(d).getTime() + 9 * 3600 * 1000).toISOString().slice(0, 10); // Korean day
 const dot = (d) => ymd(d).replace(/-/g, ".");
+// the date a reader sees, in a form a machine reads too
+const when = (d) => `<time datetime="${ymd(d)}">${dot(d)}</time>`;
 
 export function youtubeId(url) {
   const s = String(url || "").trim();
@@ -75,10 +77,34 @@ export function byline(body) {
   return { name: words[words.length - 1], role: words.slice(0, -1).join(" ") };
 }
 
-// "자주 묻는 질문" in a column: a bold "Q. …" line, then its "A. …" paragraph. The same text the reader sees, as question and
-// answer pairs (FAQPage). Anything written another way is simply not picked up.
+// Questions and answers in a column (FAQPage), the same text the reader sees:
+// - under "자주 묻는 질문": a bold "Q. …" line, then its "A. …" paragraph
+// - a "## …?" heading: the question, answered by the paragraphs under it (cut at a paragraph end near 400 letters)
+// Anything written another way is simply not picked up.
+const FAQ_MAX = 10;
 export function faqOf(body) {
   const lines = String(body || "").replace(/\r\n?/g, "\n").split("\n").map((l) => l.trim());
+  const pairs = [...faqPairs(lines), ...headingQuestions(lines)];
+  const seen = new Set();
+  return pairs.filter((f) => !seen.has(f.q) && seen.add(f.q)).slice(0, FAQ_MAX);
+}
+function headingQuestions(lines) {
+  const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    const m = lines[i].match(/^##\s+(.+[?？])$/);
+    if (!m) continue;
+    let a = "";
+    for (let k = i + 1; k < lines.length && !/^##\s+/.test(lines[k]); k++) {
+      const t = plain(lines[k]);
+      if (!t) continue;
+      if (a && a.length + t.length > 400) break;
+      a += (a ? " " : "") + t;
+    }
+    if (a) out.push({ q: plain(m[1]), a });
+  }
+  return out;
+}
+function faqPairs(lines) {
   const start = lines.findIndex((l) => /^##\s+자주\s*묻는\s*질문/.test(l));
   if (start < 0) return [];
   const out = [];
@@ -136,7 +162,7 @@ export function columnList({ items, total, page, pages }) {
   const grid = items.map((p, k) => `<li data-rv="up" style="--d:${(k % 3) * 90}ms"><a class="md-ccard" href="${postUrl(p)}">
         <span class="md-cover${p.pic ? "" : " is-empty"}">${p.pic ? `<img src="/media/${p.pic}?s=t" alt="" loading="lazy">` : "<em>Haeun-Nuri<br>Column</em>"}</span>
         <span class="md-ctxt"><strong>${esc(p.title)}</strong>${p.body ? `<p>${esc(excerpt(p.body, 90))}</p>` : ""}
-        <span class="md-meta">${dot(p.created_at)}</span></span></a></li>`).join("");
+        <span class="md-meta">${when(p.created_at)}</span></span></a></li>`).join("");
   return `<section class="md">${head}<ul class="md-grid md-grid--col">${grid}</ul>${pager(BASE.column, page, pages)}</section>`;
 }
 
@@ -157,7 +183,7 @@ export function videoList({ items, total, page, pages }) {
         <img src="${ytThumb(id, "maxresdefault")}" onerror="this.onerror=null;this.src='${ytThumb(id)}'" alt="" loading="eager">
         <span class="md-play" aria-hidden="true"></span></a>
       <div class="md-feat-txt"><p class="md-tag">New</p>
-        <h3>${esc(f.title)}</h3>${f.body ? `<p class="md-sum">${esc(excerpt(f.body, 140))}</p>` : ""}<span class="md-date">${dot(f.created_at)}</span>
+        <h3>${esc(f.title)}</h3>${f.body ? `<p class="md-sum">${esc(excerpt(f.body, 140))}</p>` : ""}<span class="md-date">${when(f.created_at)}</span>
         ${ytLink(id, f.title, "md-watch", " data-magnet")}<i aria-hidden="true"></i><span>영상 보기</span></a></div>
     </article>`;
   }
@@ -165,7 +191,7 @@ export function videoList({ items, total, page, pages }) {
     const id = youtubeId(p.youtube);
     return `<li data-rv="up" style="--d:${(k % 3) * 90}ms">${ytLink(id, p.title, "md-card")}
         <span class="md-thumb"><img src="${ytThumb(id)}" alt="" loading="lazy"><span class="md-play" aria-hidden="true"></span></span>
-        <strong>${esc(p.title)}</strong>${p.body ? `<p class="md-card-sum">${esc(excerpt(p.body, 140))}</p>` : ""}<span class="md-date">${dot(p.created_at)}</span></a></li>`;
+        <strong>${esc(p.title)}</strong>${p.body ? `<p class="md-card-sum">${esc(excerpt(p.body, 140))}</p>` : ""}<span class="md-date">${when(p.created_at)}</span></a></li>`;
   }).join("");
   return `<section class="md">${head}${feat}${grid ? `<ul class="md-grid md-grid--yt">${grid}</ul>` : ""}${pager(BASE.video, page, pages)}</section>`;
 }
@@ -198,7 +224,7 @@ export function columnView(p, pics, nav) {
     <header class="md-art-head" data-rv="up">
       <a class="md-back" href="${BASE.column}">전문칼럼 목록</a>
       <h1>${esc(p.title)}</h1>
-      <p class="md-meta"><span>${dot(p.created_at)}</span>${tools(p.id)}</p>
+      <p class="md-meta"><span>${when(p.created_at)}</span>${tools(p.id)}</p>
     </header>
     ${cover ? `<figure class="md-art-cover" data-rv="up"><img src="/media/${cover.id}" alt="${esc(p.title)}" width="${cover.width}" height="${cover.height}"></figure>` : ""}
     <div class="md-prose">${body}${more}</div>

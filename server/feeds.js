@@ -51,6 +51,18 @@ export function sitemapXml(site, built, posts, pics) {
 }
 
 /**
+ * /llms.txt: the file Next.js built (clinic facts, pages, FAQ) plus what staff publish — every 전문칼럼 and 소식 with its
+ * first lines, newest first — so an AI search engine finds the articles worth quoting, not only the fixed pages.
+ */
+export function llmsTxt(site, built, posts) {
+  const list = (cat) => posts.filter((p) => p.cat === cat)
+    .map((p) => `- [${p.title.replace(/[\[\]]/g, "")}](${site}${R.postUrl(p)}): ${R.excerpt(p.body, 120)} (${R.ymd(p.created_at)})`);
+  const part = (title, note, rows) => (rows.length ? `## ${title}\n${note}\n${rows.join("\n")}\n\n` : "");
+  const added = part("전문칼럼", "한의사(원장)가 직접 쓴 질환·치료 글입니다.", list("column")) + part("소식", "공지사항과 병원 소식입니다.", list("news"));
+  return built.includes("\n## 더 보기") ? built.replace("\n## 더 보기", `\n${added}## 더 보기`) : `${built}\n${added}`;
+}
+
+/**
  * RSS 2.0 for 네이버 서치어드바이저 · 구글: 해운누리 소식 and 전문칼럼, newest first.
  * Every link is a page on this site (유튜브 posts point to youtube.com, which a site's feed should not carry).
  * The whole article goes in content:encoded so a reader or a crawler gets more than the first lines.

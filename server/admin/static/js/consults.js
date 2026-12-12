@@ -53,7 +53,7 @@ const replyChip = (c, button = true) => {
 
 /* ---------- the list, and a consultation beside it ---------- */
 export async function render(ctx) {
-  const { page, setTitle, setActions, me, signal } = ctx;
+  const { page, setTitle, setActions, me } = ctx;
   setTitle("상담 관리");
   let f = readQuery(ctx.query);
   let items = [];

@@ -530,6 +530,15 @@ app.get("/sitemap.xml", h(async (req, res, next) => {
   res.send(feeds.sitemapXml(SITE, SITEMAP, rows, pics));
 }));
 
+// AI search engines: the built llms.txt plus every published 전문칼럼·소식 (server/feeds.js)
+app.get("/llms.txt", h(async (req, res, next) => {
+  const LLMS = (() => { try { return fs.readFileSync(path.join(OUT, "llms.txt"), "utf8"); } catch { return ""; } })();
+  if (!db || !state.ready || !LLMS) return next();
+  const { rows } = await db.query("select id, cat, title, body, created_at from posts where published and cat <> 'video' order by created_at desc, id desc");
+  res.set({ "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-cache" });
+  res.send(feeds.llmsTxt(SITE, LLMS, rows));
+}));
+
 // the feed for 네이버 서치어드바이저 (RSS 제출) and feed readers: 해운누리 소식 · 전문칼럼, the 50 newest
 app.get("/rss.xml", h(async (req, res, next) => {
   if (!db || !state.ready) return next();
@@ -582,7 +591,7 @@ app.use(async (req, res) => {
   if (NOT_FOUND && req.method === "GET") return res.send(await dress(req, NOT_FOUND, "404"));
   res.send('<!doctype html><html lang="ko"><meta charset="utf-8"><title>페이지를 찾을 수 없습니다 | 해운누리한의원</title><p style="font-family:sans-serif;text-align:center;margin-top:20vh">페이지를 찾을 수 없습니다. <a href="/">처음으로</a></p></html>');
 });
-app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
+app.use((err, req, res, next) => { // eslint-disable-line @typescript-eslint/no-unused-vars -- Express knows an error handler by its four arguments
   const status = err.status || err.statusCode || 500;
   if (status >= 500) console.error(err);
   if (res.headersSent) return;

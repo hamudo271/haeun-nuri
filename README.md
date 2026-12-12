@@ -71,7 +71,7 @@ DATABASE_URL=postgres://… ADMIN_PASSWORD=… PORT=8090 npm start   # http://lo
 - Railway 빌드 명령은 `railway.json` 의 `npm run build:prod`(운영 빌드, robots noindex 메타 없음). `*.up.railway.app` 주소는 서버가 X-Robots-Tag 로 따로 막는다.
 - 대표 주소는 `https://haeun-nuri.com`(2026-10-21 www 에서 변경, 네이버 서치어드바이저 등록 주소에 맞춤). `www.haeun-nuri.com/…` → `https://haeun-nuri.com/…` 301(GET 만). 예전 주소 `/default/sub/{그룹}/pageNN.php`·`/default/index.php`·`personal.php`·`service_rull.php` → 같은 새 페이지로 301, 빌더 샘플(`/default/sample|mall|member/…`)은 410 (`server/server.js` 앞부분).
 - 검색엔진 제출 주소: 사이트맵 `https://haeun-nuri.com/sitemap.xml`(고정 페이지 + 글·사진, `server/feeds.js`), RSS `https://haeun-nuri.com/rss.xml`(소식·전문칼럼 최근 50건, 본문 전체 포함. 유튜브는 외부 링크라 제외).
-- 남은 일(다음 단계): 기존 Cloudflare D1 의 칼럼·영상 옮기기, 칼럼 작성 원장 표시, 직원에게만 보이는 '수정' 버튼, 공지 상단 고정.
+- 남은 일(다음 단계): 직원에게만 보이는 '수정' 버튼, 공지 상단 고정. (첫 버전의 Cloudflare Pages·D1 `haeun-cms` 는 2026-12-12 삭제 — 비어 있었음.)
 - 알아 둘 점: 글 한 편 페이지의 `<title>` 은 서버가 바꿔 보내지만, 브라우저에서 Next.js 가 틀의 제목('전문칼럼 | 해운누리한의원')으로 다시 바꾼다(검색엔진이 받는 HTML 은 글 제목).
 
 ## 진료과목 7쪽 = 코딩 화면 (2026-10-06)
@@ -95,7 +95,7 @@ DATABASE_URL=postgres://… ADMIN_PASSWORD=… PORT=8090 npm start   # http://lo
 - **사이트맵**(`app/sitemap.ts`): lastmod = 페이지 내용 파일의 마지막 git 커밋 시각(`lib/lastmod.json`, `scripts/lastmod.mjs` 가 `build:prod` 앞에 갱신 — git 이 없는 Railway 빌드에서는 커밋된 값 사용). 페이지 실제 사진(`lib/seo.ts images`)을 이미지 사이트맵으로. 우선순위: 진료·치료·입원 0.9 > 소개 0.7 > 미디어 0.6 > 공지 0.5 > 비급여 0.4 > 약관 0.2.
 - **제목 계층**: 페이지 h1 = 메뉴 이름 + 검색어 한 줄(`lib/seo.ts hero`, `.sub-hero-tag`) → h2 본문 소제목 → h3/h4. 마무리(예약 안내)·푸터 제목은 p. 글 한 편은 글 제목이 h1(틀의 상단 제목은 p). 약관·개인정보는 h2/h3.
 - **내부 링크**: 진료과목의 치료 카드 제목(한약·추나·약침/봉침·매선) → 치료 페이지, 본문 아래 '함께 보기'(`lib/seo.ts related`, 링크 글자 = 그 페이지 검색어), 홈·푸터의 진료시간·주소 → 해당 페이지. 게시판 목록 2페이지부터 canonical 은 `?page=N` 자기 주소.
-- **AI 검색용 `/llms.txt`**: `app/llms.txt/route.ts` 가 lib/seo.ts·lib/site.ts 로 빌드 때 생성(병원 핵심 사실·페이지 목록·FAQ).
+- **AI 검색용 `/llms.txt`**: `app/llms.txt/route.ts` 가 lib/seo.ts·lib/site.ts 로 빌드 때 생성(병원 핵심 사실·페이지 목록·FAQ)하고, 서버가 발행된 전문칼럼·소식 목록을 덧붙여 보낸다(`server/feeds.js` `llmsTxt`).
 - **첫 화면 속도**
   - 글꼴: 구글 폰트(next/font/google)는 영문 Cormorant 만 남기고, Noto Serif KR·Song Myung·Montserrat 는 사이트에서 그 글꼴로 그려지는 글자만 담은 자체 파일(`public/fonts/{kserif,song,mont}/`, 52·8·7KB)로. 구글 폰트는 @font-face 100~250개짜리 CSS(77~154KB)가 렌더링을 막았다. 글자 목록 `scripts/fonts/chars/*.txt`(`collect-chars.cjs` 가 실제 화면에서 수집) → `scripts/fonts/subset.py`. **그 글꼴로 그려지는 문구를 바꾸면 다시 실행**(빠진 글자는 시스템 명조로 보인다).
   - CSS: 코딩 화면 8쪽은 제 경로(`app/sub/<group>/<page>/page.tsx`)라 자기 CSS 만 받는다(공통 경로에 모두 묶였을 때 서브 페이지마다 CSS 7개 626KB → 2~4개 136~178KB). 메인 전용 `hero-v2.css` 는 `app/page.tsx` 에서만.

@@ -62,7 +62,6 @@ export default function HoursPage() {
           <ul className="s-hrs-it" data-rv="up" style={{ ['--d' as string]: '120ms' }}>
             {f365.items?.map((it, i) => (
               <li key={i}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={ICONS[i]} width={64} height={64} alt="" loading="lazy" decoding="async" />
                 <span>{it.title}</span>
               </li>

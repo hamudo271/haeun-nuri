@@ -233,7 +233,7 @@ export const SEO: Record<string, PageSeo> = {
     hero: '해운누리한의원 건강 영상',
     related: ['/sub/media/page02/'],
     images: ['/img/facility/07.jpg'],
-    description: '해운누리한의원 원장님이 직접 설명하는 질환·치료 이야기를 영상으로 만나 보세요.',
+    description: '해운누리한의원 원장님이 직접 설명하는 질환·치료 이야기를 영상으로 만나 보세요. 한약, 추나, 약침, 교통사고 치료처럼 진료실에서 자주 받는 질문에 답합니다.',
     og: '/og/media-video.jpg',
   },
   '/sub/media/page02/': {
@@ -248,24 +248,24 @@ export const SEO: Record<string, PageSeo> = {
     title: '소식·공지사항',
     hero: '해운누리한의원 공지사항',
     images: ['/img/facility/06.jpg'],
-    description: '해운누리한의원의 공지사항과 소식. 진료 일정과 병원 안내를 전합니다.',
+    description: '해운누리한의원의 공지사항과 소식. 진료 일정과 병원 안내를 전합니다. 부산 해운대구 좌동 장산역 1번 출구 앞, 1년 365일 진료.',
     og: '/og/board-news.jpg',
   },
   '/nonpay/': {
     title: '비급여 진료비용',
     hero: '의료법에 따른 비급여 항목·금액 고지',
     images: ['/img/facility/01.jpg'],
-    description: '해운누리한의원 비급여 진료비용 안내. 의료법에 따라 비급여 항목과 금액을 알려 드립니다.',
+    description: '해운누리한의원 비급여 진료비용 안내. 의료법에 따라 비급여 항목과 금액을 알려 드립니다. 부산 해운대구 좌동 장산역 1번 출구 앞.',
     og: '/og/nonpay.jpg',
   },
   '/service_rull/': {
     title: '이용안내',
-    description: '해운누리한의원 홈페이지 이용안내.',
+    description: '해운누리한의원 홈페이지 이용안내. 홈페이지 서비스 이용 조건과 절차, 이용자와 병원의 권리·의무를 안내합니다.',
     og: '/og/home.jpg',
   },
   '/personal/': {
     title: '개인정보보호정책',
-    description: '해운누리한의원 홈페이지 개인정보보호정책.',
+    description: '해운누리한의원 홈페이지 개인정보보호정책. 개인정보의 수집·이용 목적과 보호 조치, 이용자의 권리를 안내합니다.',
     og: '/og/home.jpg',
   },
 };
